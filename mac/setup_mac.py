@@ -2,6 +2,9 @@
 # requires-python = ">=3.10,<3.14"
 # dependencies = [
 #   "FindMy==0.10.2",
+#   # cryptography 49+ ships no wheels for Intel Macs (incl. macOS VMs) and would
+#   # need a Rust compiler to build from source.
+#   "cryptography>=42,<49",
 # ]
 # ///
 """
