@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>האיתור שלי</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Lock screen -->
+  <section id="lock" class="lock" hidden>
+    <form id="lock-form" class="lock-card" autocomplete="on">
+      <img src="icon.svg" alt="" class="lock-icon" width="72" height="72">
+      <h1>האיתור שלי</h1>
+      <p class="muted">הקלד/י את הסיסמה כדי לראות את המיקומים</p>
+      <input type="text" name="username" value="airtag" autocomplete="username" hidden>
+      <input id="pw" type="password" autocomplete="current-password" placeholder="סיסמה" required>
+      <label class="check"><input id="remember" type="checkbox" checked> לזכור במכשיר הזה</label>
+      <button id="unlock-btn" type="submit" class="btn primary">פתיחה</button>
+      <p id="lock-err" class="err" role="alert"></p>
+    </form>
+  </section>
+
+  <!-- App -->
+  <main id="app" hidden>
+    <div id="map" aria-label="מפה"></div>
+
+    <div class="topbar">
+      <div id="status" class="status-pill">טוען…</div>
+      <div class="top-actions">
+        <button id="btn-me" class="icon-btn" title="המיקום שלי" aria-label="המיקום שלי">◎</button>
+        <button id="btn-refresh" class="icon-btn" title="רענון" aria-label="רענון">⟳</button>
+        <button id="btn-menu" class="icon-btn" title="הגדרות" aria-label="הגדרות">⋮</button>
+      </div>
+    </div>
+
+    <div id="error-banner" class="error-banner" hidden></div>
+
+    <section id="sheet" class="sheet">
+      <div class="sheet-handle" id="sheet-handle" aria-hidden="true"></div>
+      <div class="history-bar">
+        <span class="muted">מסלול:</span>
+        <div class="seg" id="range">
+          <button data-h="0" class="on">ללא</button>
+          <button data-h="24">24 שעות</button>
+          <button data-h="72">3 ימים</button>
+          <button data-h="Infinity">הכל</button>
+        </div>
+      </div>
+      <ul id="tag-list" class="tag-list"></ul>
+    </section>
+
+    <dialog id="menu" class="menu">
+      <h2>הגדרות</h2>
+      <p class="muted small" id="menu-info"></p>
+      <button id="btn-lock" class="btn">נעילה (לשכוח את הסיסמה במכשיר)</button>
+      <button id="btn-close-menu" class="btn primary">סגירה</button>
+    </dialog>
+  </main>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

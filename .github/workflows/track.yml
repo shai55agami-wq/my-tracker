@@ -1,0 +1,96 @@
+name: Track AirTags
+
+on:
+  schedule:
+    # Every 15 minutes (GitHub may delay scheduled runs by a few minutes).
+    - cron: "*/15 * * * *"
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ["web/**", "tracker/**", ".github/workflows/track.yml"]
+
+permissions:
+  contents: write   # save the encrypted state to the "data" branch
+  pages: write      # publish the map page
+  id-token: write
+
+concurrency:
+  group: track-airtags
+  cancel-in-progress: false
+
+jobs:
+  track:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Get previous data (data branch)
+        run: |
+          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
+            git fetch --depth=1 origin data
+            mkdir -p data
+            git --work-tree=data checkout FETCH_HEAD -- .
+            git reset -q
+          else
+            echo "No data branch yet - first run."
+            mkdir -p data
+          fi
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tracker/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r tracker/requirements.txt
+
+      - name: Cache Apple emulation libraries
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/airtag-tracker/libs.bin
+          key: anisette-libs-v1
+
+      - name: Fetch locations from Apple
+        id: fetch
+        env:
+          FINDMY_BOOTSTRAP: ${{ secrets.FINDMY_BOOTSTRAP }}
+          VIEW_PASSWORD: ${{ secrets.VIEW_PASSWORD }}
+          DATA_DIR: data
+          OUT_DIR: out
+        run: python tracker/fetch.py
+
+      - name: Save encrypted state (data branch)
+        # Runs even if the fetch failed, so the page can show the error.
+        if: always() && hashFiles('out/state.bin') != ''
+        run: |
+          mkdir -p state && cp out/state.bin out/locations.json state/
+          cd state
+          git init -q -b data
+          git config user.name "airtag-tracker"
+          git config user.email "airtag-tracker@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Update $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+
+      - name: Build site
+        if: always() && hashFiles('out/locations.json') != ''
+        run: |
+          mkdir -p site
+          cp -r web/. site/
+          cp out/locations.json site/
+
+      - name: Upload site
+        if: always() && hashFiles('site/locations.json') != ''
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        if: always() && hashFiles('site/locations.json') != ''
+        uses: actions/deploy-pages@v4

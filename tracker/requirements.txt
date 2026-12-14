@@ -1,0 +1,2 @@
+FindMy==0.10.2
+cryptography>=42
